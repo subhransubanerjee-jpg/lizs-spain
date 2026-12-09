@@ -449,6 +449,25 @@ details.more{margin-top:6px}details.more summary{list-style:none;display:inline-
 .jr .btn{margin-top:4px}
 @media (prefers-reduced-motion:reduce){body::before{animation:none}}
 </style>
+<style>
+.you .acc{fill:rgba(79,209,255,.16);stroke:rgba(79,209,255,.5);stroke-width:1}
+.you .dot{fill:#4fd1ff;stroke:#fff;stroke-width:3;filter:drop-shadow(0 0 6px rgba(79,209,255,.9))}
+.you .cone{fill:rgba(79,209,255,.35)}
+.mapbtns button.live{background:linear-gradient(135deg,#4fd1ff,#8ae6ff);color:#001a24;border-color:transparent;box-shadow:0 0 0 6px rgba(79,209,255,.2)}
+.guide{position:fixed;inset:0;z-index:35;display:none;flex-direction:column;padding:calc(var(--st) + 14px) 20px calc(var(--sb) + 18px);background:rgba(10,8,12,.82);-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);overflow-y:auto}
+.guide.on{display:flex;animation:viewIn .4s var(--spring) both}
+.gtop{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.gtop h2{font-size:24px}.gtop .kick{color:var(--pink2);font-size:13px;font-weight:600}
+.guide .x{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.1);display:grid;place-items:center;flex:none}
+.gdial{position:relative;width:min(72vw,300px);aspect-ratio:1;margin:22px auto 8px}
+.gring{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:radial-gradient(circle,rgba(255,46,139,.18),rgba(255,255,255,.03) 70%);box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 30px 60px -30px rgba(255,46,139,.8);transition:transform .25s linear}
+.gring span{position:absolute;top:8px;left:50%;transform:translateX(-50%);font-family:var(--disp);font-size:14px;color:#ff7ab8}
+.garrow{position:absolute;inset:16%;width:68%;height:68%;transition:transform .25s linear;filter:drop-shadow(0 10px 20px rgba(255,46,139,.6))}
+.gdist{font-family:var(--disp);font-size:44px;text-align:center;font-weight:900;letter-spacing:-1px}
+.gsub{text-align:center;color:var(--blush);font-weight:600;margin-top:4px}
+.guide .acts{margin-top:auto}
+.guide.arrived .gring{background:radial-gradient(circle,rgba(159,255,207,.35),rgba(255,255,255,.03) 70%);animation:pulse 1.2s ease-in-out infinite}
+</style>
 <div class="srch" id="srch" role="dialog" aria-modal="true"><div class="srchTop"><input type="search" id="sQ" autocomplete="off" enterkeyhint="search"><button id="sX"></button></div><div class="chips" id="sF" style="margin-top:10px"></div><p class="small" id="sStat"></p><div id="sRes"></div></div>
 <div class="scrim" id="scrim"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="grab"></div><button class="x" id="sheetX" aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button><div id="sheetBody"></div></div>
@@ -490,6 +509,7 @@ details.more{margin-top:6px}details.more summary{list-style:none;display:inline-
  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
  <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></symbol>
  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7"/></symbol>
+ <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5 13.5 13.5 8.5 15.5 10.5 10.5z"/></symbol>
  <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="15" r="1"/><circle cx="15" cy="9" r="1"/><circle cx="9" cy="15" r="1"/></symbol>
 </svg>
 
@@ -626,6 +646,7 @@ function actRow(lat,lon,name,key,opts={}){
   const l=linksFor(lat,lon,name,opts.zoom||16),x=L();
   return `<div class="acts">
    <a class="btn solid" href="${l.om}" target="_blank" rel="noopener"><svg class="ic"><use href="#i-pin"/></svg>${x.om}</a>
+   <button class="btn" data-guide="${lat},${lon},${esc(name)}"><svg class="ic"><use href="#i-compass"/></svg>${x.guideMe}</button>
    <a class="btn" href="${l.walk}" target="_blank" rel="noopener"><svg class="ic"><use href="#i-walk"/></svg>${x.walk}</a>
    <a class="btn" href="${l.am}" target="_blank" rel="noopener">${x.am}</a>
    <a class="btn" href="${l.gm}" target="_blank" rel="noopener">${x.gm}</a>
@@ -703,7 +724,7 @@ const MV=(()=>{
     try{gZoom.append("path").attr("class","cbord").attr("d",proj.getCompositionBorders());}catch(e){}
     gZoom.append("g").attr("id","munis");
     gLabels=svg.append("g"); gSp=svg.append("g"); gPins=svg.append("g");
-    zoom=d3.zoom().scaleExtent([.8,600]).translateExtent([[-W,-H],[2*W,2*H]]).on("zoom",ev=>{tr=ev.transform;gZoom.attr("transform",tr);if(!raf)raf=requestAnimationFrame(()=>{raf=0;place();});}).on("end",()=>{munis();chips();});
+    zoom=d3.zoom().scaleExtent([.8,600]).translateExtent([[-W,-H],[2*W,2*H]]).on("zoom",ev=>{if(ev.sourceEvent&&follow)follow=false;tr=ev.transform;gZoom.attr("transform",tr);if(!raf)raf=requestAnimationFrame(()=>{raf=0;place();});}).on("end",()=>{munis();chips();});
     svg.call(zoom).on("dblclick.zoom",null);
     svg.call(zoom.transform,tr);
     pins(); inited=true; $("mapLoad").textContent=""; return true;
@@ -738,7 +759,7 @@ const MV=(()=>{
     gLabels.selectAll("text").attr("x",d=>tr.applyX(d.c[0])).attr("y",d=>tr.applyY(d.c[1]));
     gPins.selectAll("g.pin").select("text").each(function(d){const r=tr.applyX(d.x)>W-110;this.setAttribute("text-anchor",r?"end":"start");this.setAttribute("x",r?-14:14);});
     gSp.selectAll("g.sp").attr("transform",d=>`translate(${tr.applyX(d.x)},${tr.applyY(d.y)})`).select("text").style("display",k>=70?null:"none");
-    if(me)gPins.select(".you").attr("transform",`translate(${tr.applyX(me[0])},${tr.applyY(me[1])})`);
+    if(me){gPins.select(".you").attr("transform",`translate(${tr.applyX(me[0])},${tr.applyY(me[1])})`);placeMe();}
   }
   async function loadMunis(){
     if(muniF||muniLoading)return; muniLoading=true; $("mapLoad").textContent=L().muniLoading;
@@ -771,9 +792,20 @@ const MV=(()=>{
   $("mZin").onclick=()=>svg.transition().duration(300).call(zoom.scaleBy,2);
   $("mZout").onclick=()=>svg.transition().duration(300).call(zoom.scaleBy,.5);
   $("mHome").onclick=()=>svg.transition().duration(700).call(zoom.transform,d3.zoomIdentity);
-  $("mMe").onclick=()=>{ if(!navigator.geolocation){toast(L().locNo);return;} navigator.geolocation.getCurrentPosition(p=>{const xy=proj([p.coords.longitude,p.coords.latitude]);if(!xy){toast(L().locNo);return;}me=xy;gPins.selectAll(".you").remove();gPins.append("g").attr("class","you").append("circle").attr("r",9);fly(p.coords.longitude,p.coords.latitude,80);},()=>toast(L().locNo),{timeout:8000}); };
+  let watchId=null,follow=false,meLL=null,meAcc=0,meHead=null;
+  function setMe(lon,lat,acc){const xy=proj([lon,lat]);if(!xy)return false;me=xy;meLL=[lon,lat];meAcc=acc||0;let g=gPins.select(".you");if(g.empty()){g=gPins.append("g").attr("class","you");g.append("circle").attr("class","acc");g.append("path").attr("class","cone").attr("d","M0 0 L-14 -34 A36 36 0 0 1 14 -34 Z");g.append("circle").attr("class","dot").attr("r",8);}place();return true;}
+  function placeMe(){if(!me||!meLL)return;const g=gPins.select(".you");if(g.empty())return;const p2=proj([meLL[0],meLL[1]+meAcc/111320]);const r=p2?Math.abs(p2[1]-me[1])*tr.k:0;g.select(".acc").attr("r",Math.max(10,Math.min(r,400)));g.select(".cone").style("display",meHead==null?"none":null).attr("transform",`rotate(${meHead||0})`);}
+  function stopLive(){if(watchId!=null){navigator.geolocation.clearWatch(watchId);watchId=null;}follow=false;$("mMe").classList.remove("live");}
+  $("mMe").onclick=()=>{ if(!navigator.geolocation){toast(L().locNo);return;}
+    if(watchId!=null&&follow){stopLive();toast(L().liveOff);return;}
+    if(watchId!=null&&!follow){follow=true;if(meLL)fly(meLL[0],meLL[1],Math.max(tr.k,120));return;}
+    askCompass(h=>{meHead=h;placeMe();});
+    let first=true;follow=true;$("mMe").classList.add("live");
+    watchId=navigator.geolocation.watchPosition(p=>{const lon=p.coords.longitude,lat=p.coords.latitude;if(!setMe(lon,lat,p.coords.accuracy)){toast(L().locNo);stopLive();return;}
+      if(first){first=false;toast(L().liveOn);fly(lon,lat,140);}else if(follow){const xy=proj([lon,lat]);svg.transition().duration(600).call(zoom.translateTo,xy[0],xy[1]-0.14*H/tr.k);}},
+      er=>{if(er&&er.code===1){toast(L().nearDenied||L().locNo);stopLive();}else if(!me){toast(L().locNo);}},{enableHighAccuracy:true,maximumAge:5000,timeout:20000}); };
   window.addEventListener("resize",()=>{clearTimeout(window._mr);window._mr=setTimeout(()=>{if(cur==="map"&&inited){inited=false;muniF=null;MUNI_NAMES=null;tr=d3.zoomIdentity;show();}},300);});
-  return {show,fly,setGeo,pins:()=>inited&&pins(),chips,clearSel:()=>sel(null),get muni(){return muniF;},load:loadMunis};
+  return {show,fly,setGeo,stopLive,pins:()=>inited&&pins(),chips,clearSel:()=>sel(null),get muni(){return muniF;},load:loadMunis};
 })();
 let MUNI_NAMES=null;
 function festSheet(f){const x=L();openSheet(`<div class="kick">${x.types.fest} · ${x.months[f.m-1]} · ${esc(f.place)}</div><h2>${esc(f.n)}</h2><p>${esc(f[S.lang])}</p>${actRow(f.lat,f.lon,f.place,null,{zoom:14})}`);}
@@ -1350,6 +1382,49 @@ window.addEventListener("offline",()=>{const n=$("netSt");if(n)n.textContent=L()
  sh.addEventListener("touchstart",e=>{if(sh.scrollTop>0)return;y0=e.touches[0].clientY;dy=0;drag=false;},{passive:true});
  sh.addEventListener("touchmove",e=>{if(y0==null)return;dy=e.touches[0].clientY-y0;if(dy>6&&sh.scrollTop<=0){drag=true;sh.style.transition="none";sh.style.transform=`translateY(${dy}px)`;}},{passive:true});
  sh.addEventListener("touchend",()=>{if(y0==null)return;sh.style.transition="";sh.style.transform="";if(drag&&dy>110)closeSheet();y0=null;drag=false;});}
+
+/* ================= v4: live location + walking compass ================= */
+Object.assign(T.en,{guideMe:"Guide me",liveOn:"Live location on. The map follows you; tap ◎ again to stop.",liveOff:"Live location off",guideH:"Walking compass",guideFinding:"Getting your position…",guideHead:"Head",guideArrived:"You're there!",guideNear:"Almost there, look around",guideCal:"Compass on: hold the phone flat and follow the arrow.",guideNoCompass:"No compass on this device: the arrow points to the place with the top of the screen as north.",guideCompassBtn:"Turn on compass",guideAcc:"GPS ±{a} m",guideStreets:"Street directions",guideStop:"Stop",guideOff:"Works offline: GPS needs no signal.",dirs:["north","north-east","east","south-east","south","south-west","west","north-west"]});
+Object.assign(T.ru,{guideMe:"Веди меня",liveOn:"Геолокация включена. Карта следует за вами; нажмите ◎ ещё раз, чтобы выключить.",liveOff:"Геолокация выключена",guideH:"Пеший компас",guideFinding:"Определяем, где вы…",guideHead:"Идите на",guideArrived:"Вы на месте!",guideNear:"Почти пришли, осмотритесь",guideCal:"Компас включён: держите телефон горизонтально и идите по стрелке.",guideNoCompass:"Компаса нет: стрелка показывает на место, верх экрана — север.",guideCompassBtn:"Включить компас",guideAcc:"GPS ±{a} м",guideStreets:"Маршрут по улицам",guideStop:"Стоп",guideOff:"Работает офлайн: GPS не нужен интернет.",dirs:["север","северо-восток","восток","юго-восток","юг","юго-запад","запад","северо-запад"]});
+let compassFn=null;
+function onOrient(e){let h=null;if(typeof e.webkitCompassHeading==="number")h=e.webkitCompassHeading;else if(e.absolute&&e.alpha!=null)h=360-e.alpha;if(h!=null&&compassFn){const so=(screen.orientation&&screen.orientation.angle)||window.orientation||0;compassFn((h+so+360)%360);}}
+let orientOn=false;
+function askCompass(cb){compassFn=cb;if(orientOn)return;orientOn=true;try{if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==="function"){const add=()=>{window.addEventListener("deviceorientation",onOrient);window.addEventListener("deviceorientationabsolute",onOrient);};DeviceOrientationEvent.requestPermission().then(add,add);}else{window.addEventListener("deviceorientationabsolute",onOrient);window.addEventListener("deviceorientation",onOrient);}}catch(e){}}
+function bearing(a,b,c,d){const r=Math.PI/180,y=Math.sin((d-b)*r)*Math.cos(c*r),x=Math.cos(a*r)*Math.sin(c*r)-Math.sin(a*r)*Math.cos(c*r)*Math.cos((d-b)*r);return (Math.atan2(y,x)/r+360)%360;}
+let GD=null;
+function guide(lat,lon,name){
+  const x=L(); if(GD)stopGuide(); closeSheet();
+  GD={lat,lon,name,head:null,brg:null,watch:null,arr:false};
+  askCompass(h=>{if(!GD)return;GD.head=h;drawGuide();});
+  let el=$("guide");if(!el){document.body.insertAdjacentHTML("beforeend",`<div class="guide" id="guide" role="dialog" aria-modal="true"></div>`);el=$("guide");}
+  const l=linksFor(lat,lon,name,17);
+  el.innerHTML=`<div class="gtop"><div><div class="kick">${x.guideH}</div><h2>${esc(name)}</h2></div><button class="x" id="gX" aria-label="${x.guideStop}"><svg class="ic"><use href="#i-x"/></svg></button></div>
+   <div class="gdial"><div class="gring" id="gRing"><span>N</span></div><svg class="garrow" id="gArrow" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd1e6"/><stop offset="1" stop-color="#ff2e8b"/></linearGradient></defs><path d="M50 6 78 80 50 64 22 80Z" fill="url(#ga)" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg></div>
+   <div class="gdist" id="gDist">…</div><div class="gsub" id="gSub">${x.guideFinding}</div>
+   <p class="small" id="gNote"></p>
+   <div class="acts"><a class="btn solid" href="${l.walk}" target="_blank" rel="noopener"><svg class="ic"><use href="#i-walk"/></svg>${x.guideStreets}</a><a class="btn" href="${l.om}" target="_blank" rel="noopener">${x.om}</a></div>
+   <p class="small">${x.guideOff}</p>`;
+  el.classList.add("on"); $("gX").onclick=stopGuide;
+  if(!navigator.geolocation){$("gSub").textContent=x.nearNo;return;}
+  GD.watch=navigator.geolocation.watchPosition(p=>{if(!GD)return;GD.me=[p.coords.latitude,p.coords.longitude];GD.acc=p.coords.accuracy;
+    if(GD.head==null&&p.coords.heading!=null&&!isNaN(p.coords.heading)&&p.coords.speed>0.7)GD.gpsHead=p.coords.heading;drawGuide();},
+    e=>{if(GD&&(e&&e.code===1||!GD.me))$("gSub").textContent=e&&e.code===1?x.nearDenied:x.guideFinding;},{enableHighAccuracy:true,maximumAge:2000,timeout:20000});
+  setTimeout(()=>{if(GD&&GD.head==null&&$("gNote"))$("gNote").textContent=x.guideNoCompass;},3500);
+}
+function drawGuide(){
+  if(!GD||!GD.me)return; const x=L(),d=hav(GD.me[0],GD.me[1],GD.lat,GD.lon),b=bearing(GD.me[0],GD.me[1],GD.lat,GD.lon);
+  const head=GD.head!=null?GD.head:(GD.gpsHead!=null?GD.gpsHead:0);
+  $("gArrow").style.transform=`rotate(${b-head}deg)`; $("gRing").style.transform=`rotate(${-head}deg)`;
+  const m=d*1000; $("gDist").textContent=m<1000?Math.round(m)+" m":(d<10?d.toFixed(1):Math.round(d))+" km";
+  const dir=x.dirs[Math.round(b/45)%8]; const acc=x.guideAcc.replace("{a}",Math.round(GD.acc||0));
+  if(m<Math.max(25,(GD.acc||0)*0.8)){$("gSub").textContent=x.guideArrived+" 🎉";$("guide").classList.add("arrived");if(!GD.arr){GD.arr=true;try{navigator.vibrate&&navigator.vibrate(200);}catch(e){}}}
+  else{$("guide").classList.remove("arrived");$("gSub").textContent=`${m<80?x.guideNear+" · ":""}${x.guideHead} ${dir} · ${d<2.5?walk(d)+" "+x.walkMin+" · ":""}${acc}`;}
+  if(GD.head!=null&&$("gNote"))$("gNote").textContent=x.guideCal;
+}
+function stopGuide(){if(GD&&GD.watch!=null)navigator.geolocation.clearWatch(GD.watch);GD=null;compassFn=null;const el=$("guide");if(el)el.classList.remove("on","arrived");}
+document.addEventListener("click",e=>{const g=e.target.closest("[data-guide]");if(!g)return;const [a,b,...n]=g.dataset.guide.split(",");guide(+a,+b,n.join(","));});
+{const _go2=go;go=function(v,s){if(v!=="map"&&MV.stopLive)MV.stopLive();_go2(v,s);};}
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&MV.stopLive)MV.stopLive();});
 
 /* ================= boot ================= */
 drawTabs(); $("statusTxt").textContent="…";

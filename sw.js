@@ -1,5 +1,5 @@
 /* Liz's Spain offline service worker */
-const CORE="lizs-core-v3",DATA="lizs-data-v3";
+const CORE="lizs-core-v4",DATA="lizs-data-v3";
 const CORE_FILES=["./","index.html","data.json","geo.json","manifest.webmanifest","lib/d3.min.js","lib/topojson-client.min.js","lib/d3-composite-projections.min.js","icons/apple-touch-icon.png","icons/icon-192.png",
  "fonts/unbounded-latin-700-normal.woff2","fonts/unbounded-cyrillic-700-normal.woff2","fonts/unbounded-latin-900-normal.woff2","fonts/unbounded-cyrillic-900-normal.woff2","fonts/rubik-latin-400-normal.woff2","fonts/rubik-latin-ext-400-normal.woff2","fonts/rubik-cyrillic-400-normal.woff2","fonts/rubik-latin-600-normal.woff2","fonts/rubik-latin-ext-600-normal.woff2","fonts/rubik-cyrillic-600-normal.woff2"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CORE).then(c=>c.addAll(CORE_FILES)).then(()=>self.skipWaiting()));});
